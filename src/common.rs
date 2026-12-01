@@ -2506,7 +2506,117 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+// AV Screen Share (Ashlar-Vellum build), change H2 (see README-ASHLAR-VELLUM.md):
+// upstream loads its locks from a custom.txt next to the exe (macOS: ../Resources), signed
+// with RustDesk's own key. The AV build sets its locks in code (av_apply_locked_settings)
+// and never reads custom.txt, so no file placed next to the app can change them.
+// Permanent for the AV build: do not remove when merging upstream.
 pub fn load_custom_client() {
+    av_apply_locked_settings();
+}
+
+// AV Screen Share (Ashlar-Vellum build), change L1 (see README-ASHLAR-VELLUM.md):
+// the locked settings, filled where upstream's signed custom.txt would put them.
+// Server + public key: rustdesk-server lane, REQUEST RDS-3 (2026-11-30). The public key
+// only; the private key stays on the server.
+const AV_RENDEZVOUS_SERVER: &str = "screen-share.ashlar-vellum.com";
+const AV_RS_PUB_KEY: &str = "Eo9xRY0iyG7FqXM6hP9H23Yz0X2Tm5xflP4Cy7qFEGY=";
+
+// Top-level keys of a custom.txt: read_custom_client puts them in HARD_SETTINGS.
+const AV_HARD_SETTINGS: &[(&str, &str)] = &[
+    ("conn-type", "incoming"),       // incoming-only: can't control other machines
+    ("disable-settings", "Y"),       // no settings UI, no settings CLI
+    ("disable-installation", "Y"),   // no install button / --install (Windows)
+    ("disable-tcp-listen", "Y"),     // no LAN listener for direct connections
+    ("disable-ab", "Y"),             // no address book
+    ("disable-account", "Y"),        // no account login
+    // Deliberately absent: "password" / "salt" (a preset = a permanent password).
+];
+
+// "override-settings" of a custom.txt: routed by read_custom_client_advanced_settings into
+// OVERWRITE_SETTINGS / OVERWRITE_LOCAL_SETTINGS / BUILTIN_SETTINGS by upstream's key lists
+// (libs/base/src/config/keys.rs KEYS_SETTINGS / KEYS_LOCAL_SETTINGS / KEYS_BUILDIN_SETTINGS).
+// OVERWRITE values win over any stored or IPC-set value, and set_option drops them.
+const AV_OVERRIDE_SETTINGS: &[(&str, &str)] = &[
+    // Server + key (KEYS_SETTINGS)
+    ("custom-rendezvous-server", AV_RENDEZVOUS_SERVER),
+    ("relay-server", AV_RENDEZVOUS_SERVER),
+    ("key", AV_RS_PUB_KEY),
+    // One-time password only, 8 digits; the customer reads it to staff (Robert D3, D8)
+    ("verification-method", "use-temporary-password"),
+    ("approve-mode", "password"),
+    ("temporary-password-length", "8"),
+    ("allow-numeric-one-time-password", "Y"),
+    // Access: per-feature keys below apply; closing the window ends access
+    ("access-mode", "custom"),
+    ("allow-only-conn-window-open", "Y"),
+    // No direct / LAN / websocket paths: everything goes through our hbbs/hbbr
+    ("enable-lan-discovery", "N"),
+    ("direct-server", "N"),
+    ("allow-websocket", "N"),
+    // Features off: screen + keyboard + mouse only (Robert D4)
+    ("enable-terminal", "N"),
+    ("enable-tunnel", "N"),
+    ("enable-camera", "N"),
+    ("enable-remote-printer", "N"),
+    ("enable-remote-restart", "N"),
+    ("enable-privacy-mode", "N"),   // the customer keeps seeing their screen
+    ("enable-block-input", "N"),    // the customer keeps control
+    ("enable-clipboard", "N"),
+    ("enable-file-transfer", "N"),
+    ("enable-audio", "N"),
+    // Staff may record on their (full-disk-encrypted) machine; nothing recorded here (Robert D5, B)
+    ("enable-record-session", "Y"),
+    ("allow-auto-record-incoming", "N"),
+    ("allow-remote-config-modification", "N"),
+    ("allow-auto-update", "N"),
+    // KEYS_LOCAL_SETTINGS
+    ("enable-check-update", "N"),
+    // KEYS_BUILDIN_SETTINGS
+    ("disable-change-permanent-password", "Y"),
+    ("disable-change-id", "Y"),
+    ("disable-unlock-pin", "Y"),
+    ("register-device", "N"), // no API server: no admin.rustdesk.com, no heartbeat
+    ("hide-elevate-button-in-accept-window", "Y"), // plain portable, no elevation (Robert D2)
+];
+
+fn av_key_map(list: &'static [&'static str]) -> HashMap<String, &'static &'static str> {
+    let mut map = HashMap::new();
+    for s in list {
+        map.insert(s.replace("_", "-"), s);
+    }
+    map
+}
+
+fn av_apply_locked_settings() {
+    {
+        let mut hard = config::HARD_SETTINGS.write().unwrap();
+        for (k, v) in AV_HARD_SETTINGS {
+            hard.insert((*k).to_owned(), (*v).to_owned());
+        }
+    }
+    let mut overrides = Map::new();
+    for (k, v) in AV_OVERRIDE_SETTINGS {
+        overrides.insert((*k).to_owned(), Value::String((*v).to_owned()));
+    }
+    read_custom_client_advanced_settings(
+        Value::Object(overrides),
+        &av_key_map(keys::KEYS_DISPLAY_SETTINGS),
+        &av_key_map(keys::KEYS_LOCAL_SETTINGS),
+        &av_key_map(keys::KEYS_SETTINGS),
+        &av_key_map(keys::KEYS_BUILDIN_SETTINGS),
+        true,
+    );
+    log::info!(
+        "AV Screen Share: locked settings applied ({} hard, {} override)",
+        AV_HARD_SETTINGS.len(),
+        AV_OVERRIDE_SETTINGS.len()
+    );
+}
+
+// Upstream's implementation, kept unchanged for reference and upstream merges; not called.
+#[allow(dead_code)]
+fn upstream_load_custom_client() {
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -2604,7 +2714,23 @@ pub fn get_dst_align_rgba() -> usize {
     1
 }
 
+// AV Screen Share (Ashlar-Vellum build), change H2 (see README-ASHLAR-VELLUM.md):
+// upstream also accepts a custom-client string from the UI layer (flutter_ffi.rs
+// initialize) and on Android. The AV build ignores any such input and applies its own
+// locks, so nothing outside this binary can loosen them. Permanent for the AV build.
 pub fn read_custom_client(config: &str) {
+    if !config.is_empty() {
+        log::warn!(
+            "AV Screen Share: custom client config ignored ({} B)",
+            config.len()
+        );
+    }
+    av_apply_locked_settings();
+}
+
+// Upstream's implementation, kept unchanged for reference and upstream merges; not called.
+#[allow(dead_code)]
+fn upstream_read_custom_client(config: &str) {
     let Ok(data) = decode64(config) else {
         log::error!("Failed to decode custom client config");
         return;

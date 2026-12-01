@@ -21,6 +21,8 @@ Each change is marked in the source with a comment `AV Screen Share (Ashlar-Vell
 | Id | What | Files |
 |---|---|---|
 | H1 | The exe file name (`rustdesk-host=…,key=….exe`, base64 JSON, or env `RUSTDESK_APPNAME`) can no longer override the server, key, API or relay. `get_license_from_exe_name()` always fails; upstream's body is kept, uncalled, as `upstream_get_license_from_exe_name()`. | `src/platform/windows.rs` |
+| H2 | No `custom.txt` is read, and no custom-client string from the UI layer is accepted: `load_custom_client()` and `read_custom_client()` both apply the AV locks (L1) instead. Upstream's bodies are kept, uncalled, as `upstream_load_custom_client()` / `upstream_read_custom_client()`. | `src/common.rs` |
+| L1 | The locked settings, filled in code where a signed `custom.txt` would put them: incoming-only, no settings / installation / TCP listen / address book / account (`HARD_SETTINGS`); our server `screen-share.ashlar-vellum.com` + its public key; one-time password only (8 digits); no LAN discovery, direct IP or websocket; screen + keyboard + mouse only; staff may record; no update check; no API server (`OVERWRITE_SETTINGS`, `OVERWRITE_LOCAL_SETTINGS`, `BUILTIN_SETTINGS`). The full list is `AV_HARD_SETTINGS` / `AV_OVERRIDE_SETTINGS`. | `src/common.rs` |
 
 ## What ships
 
