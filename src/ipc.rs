@@ -1020,6 +1020,14 @@ async fn handle(data: Data, stream: &mut Connection) {
                     if value.is_empty() {
                         log::warn!("Ignoring empty id write over IPC");
                         updated = false;
+                    } else if Config::is_disable_change_id() {
+                        // AV Screen Share (Ashlar-Vellum build), change H9 (see
+                        // README-ASHLAR-VELLUM.md): upstream lets any local IPC client set the
+                        // id even with disable-change-id. The AV build (disable-change-id = Y,
+                        // L1) refuses it; the automatic id change after a UUID mismatch is
+                        // in-process (Config::update_id), not over IPC, so it still works.
+                        log::warn!("AV Screen Share: id write over IPC refused (disable-change-id)");
+                        updated = false;
                     } else {
                         Config::set_key_confirmed(false);
                         Config::set_id(&value);

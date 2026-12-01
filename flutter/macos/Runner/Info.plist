@@ -18,21 +18,11 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(FLUTTER_BUILD_NAME)</string>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLIconFile</key>
-			<string></string>
-			<key>CFBundleURLName</key>
-			<string>com.carriez.rustdesk</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>rustdesk</string>
-			</array>
-		</dict>
-	</array>
+	<!-- AV Screen Share (Ashlar-Vellum build), change H8 (see README-ASHLAR-VELLUM.md):
+	     upstream's CFBundleURLTypes registered the "rustdesk://" link scheme (URL name
+	     com.carriez.rustdesk) just by the app being on disk, so a web page or mail link could
+	     launch it with arguments. The AV build registers no URL scheme. Permanent for the AV
+	     build: do not restore when merging upstream. -->
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSMinimumSystemVersion</key>

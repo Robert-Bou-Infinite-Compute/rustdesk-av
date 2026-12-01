@@ -3146,6 +3146,15 @@ impl Connection {
                 }
             }
         } else if let Some(message::Union::SwitchSidesResponse(_s)) = msg.union {
+            // AV Screen Share (Ashlar-Vellum build), change H7 (see README-ASHLAR-VELLUM.md):
+            // a switch-sides response logs the peer in WITHOUT a password. An incoming-only
+            // machine never starts a switch, so it never expects one: refuse it outright.
+            // Permanent for the AV build: do not remove when merging upstream.
+            if hbb_common::config::is_incoming_only() {
+                log::warn!("AV Screen Share: switch-sides response refused (incoming-only)");
+                self.send_login_error("Connection not allowed").await;
+                return false;
+            }
             #[cfg(feature = "flutter")]
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             if let Some(lr) = _s.lr.clone().take() {
@@ -3995,7 +4004,12 @@ impl Connection {
                     #[cfg(feature = "flutter")]
                     #[cfg(not(any(target_os = "android", target_os = "ios")))]
                     Some(misc::Union::SwitchSidesRequest(s)) => {
-                        if let Ok(uuid) = uuid::Uuid::from_slice(&s.uuid.to_vec()[..]) {
+                        // AV change H7: upstream makes this machine connect OUT to the
+                        // controller ("--connect …"). The incoming-only AV build ignores the
+                        // request and keeps the session as it is.
+                        if hbb_common::config::is_incoming_only() {
+                            log::warn!("AV Screen Share: switch-sides request ignored (incoming-only)");
+                        } else if let Ok(uuid) = uuid::Uuid::from_slice(&s.uuid.to_vec()[..]) {
                             if crate::server::insert_pending_switch_sides_uuid(
                                 self.lr.my_id.clone(),
                                 uuid.clone(),
