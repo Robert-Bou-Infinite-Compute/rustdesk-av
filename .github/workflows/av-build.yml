@@ -1,0 +1,27 @@
+# AV Screen Share (Ashlar-Vellum build), change CI1 (see README-ASHLAR-VELLUM.md):
+# the only workflow that starts on its own trigger in this fork, and only by hand
+# (Actions → "AV Screen Share build (unsigned)" → Run workflow). It builds the three AV
+# targets through upstream's flutter-build.yml (trimmed by CI1): Windows x86_64,
+# macOS x86_64, macOS arm64. The results are UNSIGNED run artifacts for testing and
+# for signing off CI; nothing is published as a GitHub release. No secrets are passed,
+# so upstream's signing / notarization steps skip themselves.
+name: AV Screen Share build (unsigned)
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload-artifact:
+        description: "Upload the unsigned builds as run artifacts (off = compile + tests only)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/flutter-build.yml
+    with:
+      upload-artifact: ${{ inputs.upload-artifact }}
+      upload-tag: "av-unsigned"
+      publish-update-metadata: false
