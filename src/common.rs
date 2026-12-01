@@ -2994,6 +2994,13 @@ pub async fn test_ipv6() -> Option<tokio::task::JoinHandle<()>> {
             .into_iter()
             .map(|stun| stun_ipv6_test(stun).boxed())
             .collect::<Vec<_>>();
+        // AV Screen Share (Ashlar-Vellum build), change H6 (see README-ASHLAR-VELLUM.md):
+        // the AV build has no STUN servers, and select_ok panics on an empty list, so the
+        // STUN IPv6 probe is skipped (the local bind test above still runs).
+        if tests.is_empty() {
+            log::info!("AV Screen Share: no STUN servers, IPv6 STUN probe skipped");
+            return;
+        }
 
         match hbb_common::timeout(STUN_IPV6_TIMEOUT_MS, select_ok(tests)).await {
             Ok(Ok(res)) => {
