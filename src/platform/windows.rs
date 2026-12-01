@@ -2171,7 +2171,22 @@ pub fn prepare_custom_client_update() -> ResultType<bool> {
     Ok(true)
 }
 
+// AV Screen Share (Ashlar-Vellum build), change H1 (see README-ASHLAR-VELLUM.md):
+// upstream reads a server / key / api / relay override from the exe file name
+// ("rustdesk-host=…,key=….exe" or base64 JSON), or from env RUSTDESK_APPNAME that the
+// portable launcher sets. That override wins over OVERWRITE_SETTINGS, so renaming the
+// exe would repoint this locked client at any server. The AV build uses only its
+// compiled-in server and key, so this always fails; every caller treats Err as
+// "no override" (common.rs get_rendezvous_server / get_api_server / get_key,
+// ui_interface.rs get_license, windows.rs bootstrap / get_license).
+// Permanent for the AV build: do not remove when merging upstream.
 pub fn get_license_from_exe_name() -> ResultType<CustomServer> {
+    bail!("AV Screen Share: the exe-name server override is disabled")
+}
+
+// Upstream's implementation, kept unchanged for reference and upstream merges; not called.
+#[allow(dead_code)]
+fn upstream_get_license_from_exe_name() -> ResultType<CustomServer> {
     let mut exe = std::env::current_exe()?.to_str().unwrap_or("").to_owned();
     // if defined portable appname entry, replace original executable name with it.
     if let Ok(portable_exe) = std::env::var(PORTABLE_APPNAME_RUNTIME_ENV_KEY) {
