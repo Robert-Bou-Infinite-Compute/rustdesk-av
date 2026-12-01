@@ -263,6 +263,20 @@ pub async fn create_tcp_connection(
 /// Separate so it can be raced against the connection's eviction.
 async fn identity_handshake(stream: &mut Stream, secure: bool) -> ResultType<()> {
     let (sk, pk) = Config::get_key_pair();
+    // AV Screen Share (Ashlar-Vellum build), change H12 (see README-ASHLAR-VELLUM.md):
+    // fail closed. Upstream skips the key exchange when `secure` is false (for a relay the
+    // controller chooses it in RequestRelay; hbbs forwards it unchanged) or when this
+    // machine has no valid key pair, and continues unencrypted when the controller sends an
+    // empty public key or a non-PublicKey first message. The AV build refuses all of these,
+    // so every session is encrypted end to end and the relay only ever carries ciphertext.
+    // The customer-facing notice ("end-to-end encryption") depends on this.
+    // Permanent for the AV build: do not remove when merging upstream.
+    if !secure {
+        bail!("AV Screen Share: refusing an unencrypted session (no secure handshake requested)");
+    }
+    if pk.len() != sign::PUBLICKEYBYTES || sk.len() != sign::SECRETKEYBYTES {
+        bail!("AV Screen Share: refusing the session (no valid key pair on this machine)");
+    }
     if secure && pk.len() == sign::PUBLICKEYBYTES && sk.len() == sign::SECRETKEYBYTES {
         let mut sk_ = [0u8; sign::SECRETKEYBYTES];
         sk_[..].copy_from_slice(&sk);
@@ -334,11 +348,15 @@ async fn identity_handshake(stream: &mut Stream, secure: bool) -> ResultType<()>
                         } else if pk.asymmetric_value.is_empty() {
                             Config::set_key_confirmed(false);
                             log::info!("Force to update pk");
+                            // AV change H12: upstream continues unencrypted here. Keep the
+                            // re-registration above (it repairs a stale key at hbbs), but refuse.
+                            bail!("AV Screen Share: refusing an unencrypted session (the controller sent no key)");
                         } else {
                             bail!("Handshake failed: invalid public sign key length from peer");
                         }
                     } else {
-                        log::error!("Handshake failed: invalid message type");
+                        // AV change H12: upstream only logs this and continues unencrypted.
+                        bail!("Handshake failed: invalid message type");
                     }
                 } else {
                     bail!("Handshake failed: invalid message format");
