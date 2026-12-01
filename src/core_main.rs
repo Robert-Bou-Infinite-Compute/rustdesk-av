@@ -94,6 +94,31 @@ pub fn core_main() -> Option<CoreMainAction> {
         }
         i += 1;
     }
+    // AV Screen Share (Ashlar-Vellum build), change H3 (see README-ASHLAR-VELLUM.md):
+    // refuse every argument that changes the config, installs / uninstalls anything,
+    // elevates, deletes a file, or starts an outgoing connection. Upstream gates some of
+    // them only by "installed + root" or not at all (--import-config, --remove).
+    // Runs before any of them is acted on; logging isn't initialised yet, so stderr.
+    // Permanent for the AV build: do not remove when merging upstream.
+    let av_flag_denied = if _is_elevate {
+        Some("--elevate".to_owned())
+    } else if _is_run_as_system {
+        Some("--run-as-system".to_owned())
+    } else if _is_quick_support {
+        Some("--quick_support".to_owned())
+    } else if _is_flutter_invoke_new_connection {
+        Some("an outgoing-connection argument".to_owned())
+    } else {
+        None
+    };
+    if let Some(denied) = av_flag_denied.or_else(|| av_denied_arg(&args)) {
+        eprintln!(
+            "AV Screen Share: [{}] {} is disabled in this build",
+            hbb_common::chrono::Local::now().format("%Y-%m-%d %H:%M:%S %Z"),
+            denied
+        );
+        return None;
+    }
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     if args.is_empty() {
         #[cfg(target_os = "linux")]
@@ -906,6 +931,54 @@ fn parse_silent_install_args(args: &[String]) -> (Option<bool>, bool) {
 
 /// Check if the executable is a Quick Support version.
 /// Note: This function must be kept in sync with `libs/portable/src/main.rs`.
+// AV Screen Share (Ashlar-Vellum build), change H3 (see README-ASHLAR-VELLUM.md):
+// arguments the AV build refuses (checked against every argument, not just the first).
+// Kept: --server, --cm, --tray, --get-id, --version, --build-date, --noinstall,
+// --check-hwcodec-config, --whiteboard (internal process roles or read-only).
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+const AV_DENIED_ARGS: &[&str] = &[
+    // change the config or the password / id / pin
+    "--import-config",
+    "--config",
+    "--option",
+    "--password",
+    "--set-id",
+    "--set-unlock-pin",
+    "--assign",
+    "--deploy",
+    // delete a file
+    "--remove",
+    // install / update / uninstall anything (app, service, drivers, certificate, printer)
+    "--install",
+    "--silent-install",
+    "--update",
+    "--after-install",
+    "--before-uninstall",
+    "--uninstall",
+    "--uninstall-cert",
+    "--install-idd",
+    "--uninstall-amyuni-idd",
+    "--install-remote-printer",
+    "--uninstall-remote-printer",
+    "--install-service",
+    "--uninstall-service",
+    "--service",
+    // elevated helper (plain portable only, Robert D2) and terminal (disabled)
+    "--portable-service",
+    "--terminal-helper",
+];
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn av_denied_arg(args: &[String]) -> Option<String> {
+    args.iter()
+        .find(|a| {
+            AV_DENIED_ARGS.contains(&a.as_str())
+                // --portable-service-shmem-name=… and similar
+                || a.starts_with("--portable-service")
+        })
+        .cloned()
+}
+
 #[cfg(windows)]
 #[inline]
 fn is_quick_support_exe(exe: &str) -> bool {
