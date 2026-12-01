@@ -930,7 +930,20 @@ pub fn block_input(_v: bool) -> (bool, String) {
     (true, "".to_owned())
 }
 
+// AV Screen Share (Ashlar-Vellum build), change H4 (see README-ASHLAR-VELLUM.md):
+// upstream counts an app under /Applications/<APP_NAME>.app as "installed", which turns on
+// the home-page card that installs a LaunchDaemon + LaunchAgent (RunAtLoad, KeepAlive;
+// not gated by disable-installation) and the LAN-discovery listener. The AV build is
+// never installed: nothing persistent on a customer machine, wherever av-fix puts the
+// app. Same code path as upstream's app run from any other folder.
+// Permanent for the AV build: do not remove when merging upstream.
 pub fn is_installed() -> bool {
+    false
+}
+
+// Upstream's implementation, kept unchanged for reference and upstream merges; not called.
+#[allow(dead_code)]
+fn upstream_is_installed() -> bool {
     if let Ok(p) = std::env::current_exe() {
         return p
             .to_str()

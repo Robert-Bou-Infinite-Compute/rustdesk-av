@@ -220,7 +220,12 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                                   ?.color
                                   ?.withOpacity(0.5)),
                         ).marginOnly(top: 5),
-                        buildPopupMenu(context)
+                        // AV Screen Share (Ashlar-Vellum build), change H5 (see
+                        // README-ASHLAR-VELLUM.md): upstream's ⋮ button opens Settings
+                        // (and About) even when settings are disabled. Hidden for the
+                        // incoming-only / settings-disabled AV build.
+                        if (!bind.isIncomingOnly() && !bind.isDisableSettings())
+                          buildPopupMenu(context)
                       ],
                     ),
                   ),
@@ -499,6 +504,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           watchIsInputMonitoring = true;
         }, help: 'Help', link: translate("doc_mac_permission"));
       } else if (!isOutgoingOnly &&
+          // AV change H4: never offer the LaunchDaemon install card in the
+          // incoming-only AV build (belt + braces: mainIsInstalled() is false too).
+          !bind.isIncomingOnly() &&
           !svcStopped.value &&
           bind.mainIsInstalled() &&
           !bind.mainIsInstalledDaemon(prompt: false)) {
