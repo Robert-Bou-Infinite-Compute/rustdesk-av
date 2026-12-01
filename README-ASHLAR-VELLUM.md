@@ -8,6 +8,8 @@ Ashlar-Vellum support asks customers to run so support staff can see and help on
   contributors. Licence: GNU Affero General Public License version 3 (see `LICENCE`). Libraries under `libs/` keep their own
   licences (e.g. `libs/enigo`, `libs/scrap`: MIT).
 - **Branch:** `av/1.5.3`. Release tags: `1.5.3-av1`, `1.5.3-av2`, …
+- **Submodule:** `libs/hbb_common` points to the Ashlar-Vellum fork https://github.com/Robert-Bou-Infinite-Compute/hbb_common,
+  branch `av/1.5.3` (from upstream `fae47e0`); its changes are listed below with the file prefixed `libs/hbb_common/`.
 - **What the Ashlar-Vellum build is:** incoming-only (it can't control other machines), locked to Ashlar-Vellum's own
   server and public key (it can't be repointed), one-time password only, no settings, and it leaves nothing persistent
   on the customer's machine (no service, LaunchDaemon, autostart or permanent password).
@@ -25,6 +27,7 @@ Each change is marked in the source with a comment `AV Screen Share (Ashlar-Vell
 | L1 | The locked settings, filled in code where a signed `custom.txt` would put them: incoming-only, no settings / installation / TCP listen / address book / account (`HARD_SETTINGS`); our server `screen-share.ashlar-vellum.com` + its public key; one-time password only (8 digits); no LAN discovery, direct IP or websocket; screen + keyboard + mouse only; staff may record; no update check; no API server (`OVERWRITE_SETTINGS`, `OVERWRITE_LOCAL_SETTINGS`, `BUILTIN_SETTINGS`). The full list is `AV_HARD_SETTINGS` / `AV_OVERRIDE_SETTINGS`. | `src/common.rs` |
 | H3 | Command-line arguments that change the config, password, id or pin, install / update / uninstall anything (app, service, drivers, certificate, printer), delete a file, elevate (`--elevate`, `--run-as-system`, `--quick_support`, `--portable-service…`), or start an outgoing connection are refused before they are acted on. Upstream gates some only by "installed + root" or not at all (`--import-config`, `--remove`). The list is `AV_DENIED_ARGS`. | `src/core_main.rs` |
 | H12 | Every session must complete the key exchange (fail closed). Upstream skips it when the controller doesn't request a secure connection (for a relay the controller chooses this) or when there is no key pair, and continues unencrypted when the controller sends an empty key or a wrong first message; the AV build refuses the session in all four cases. Direct-IP connections (never secure upstream, and disabled by L1) are refused too. | `src/server.rs` |
+| ID1 | Device IDs are 10 digits starting with `2` (`2` + the 9-digit MAC-derived id; on an ID conflict, `2` + 9 random digits), so Ashlar-Vellum's server can tell its customers' sessions apart. | `libs/hbb_common/src/config.rs` |
 
 ## What ships
 
