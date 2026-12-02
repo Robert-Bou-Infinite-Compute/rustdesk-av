@@ -2615,6 +2615,11 @@ class _AboutState extends State<_About> {
               SelectionArea(
                   child: Text('${translate('ID')}: $myId')
                       .marginSymmetric(vertical: 4.0)),
+              // AV Screen Share (Ashlar-Vellum build), change H11 (see
+              // README-ASHLAR-VELLUM.md): RustDesk's privacy statement and website
+              // are not Ashlar-Vellum's; hidden in the AV builds (incoming- /
+              // outgoing-only). Upstream's own mode keeps them.
+              if (!bind.isIncomingOnly() && !bind.isOutgoingOnly()) ...[
               InkWell(
                   onTap: () {
                     launchUrlString('https://rustdesk.com/privacy.html');
@@ -2631,6 +2636,7 @@ class _AboutState extends State<_About> {
                     translate('Website'),
                     style: linkStyle,
                   ).marginSymmetric(vertical: 4.0)),
+              ],
               Container(
                 decoration: const BoxDecoration(color: Color(0xFF2c8cff)),
                 padding:

@@ -3778,6 +3778,10 @@ Widget loadPowered(BuildContext context) {
     cursor: SystemMouseCursors.click,
     child: GestureDetector(
       onTap: () {
+        // AV Screen Share (Ashlar-Vellum build), change H11 (see README-ASHLAR-VELLUM.md):
+        // no rustdesk.com link in the AV builds (incoming- / outgoing-only; L1 also hides
+        // this line). The AV source + licence line is change N2.
+        if (bind.isIncomingOnly() || bind.isOutgoingOnly()) return;
         launchUrl(Uri.parse('https://rustdesk.com'));
       },
       child: Opacity(

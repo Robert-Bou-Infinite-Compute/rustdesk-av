@@ -12,6 +12,7 @@ import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
+import 'package:flutter_hbb/desktop/widgets/av_notice.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
@@ -85,11 +86,21 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           alignment: Alignment.center,
           child: loadPowered(context),
         ),
+      // AV Screen Share (Ashlar-Vellum build), change N2: the AGPL source + licence line
+      // (README-ASHLAR-VELLUM.md). Upstream's powered-by line is hidden by L1.
+      if (isIncomingOnly)
+        Align(
+          alignment: Alignment.center,
+          child: buildAvSourceLine(context),
+        ),
       Align(
         alignment: Alignment.center,
         child: loadLogo(),
       ),
       buildTip(context),
+      // AV Screen Share (Ashlar-Vellum build), change N1: Robert's privacy / ITAR notice,
+      // above the ID + one-time password, before the customer reads them out.
+      if (isIncomingOnly) buildAvPrivacyNotice(context),
       if (!isOutgoingOnly) buildIDBoard(context),
       if (!isOutgoingOnly) buildPasswordBoard(context),
       FutureBuilder<Widget>(

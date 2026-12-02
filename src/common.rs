@@ -2578,6 +2578,7 @@ const AV_OVERRIDE_SETTINGS: &[(&str, &str)] = &[
     ("disable-unlock-pin", "Y"),
     ("register-device", "N"), // no API server: no admin.rustdesk.com, no heartbeat
     ("hide-elevate-button-in-accept-window", "Y"), // plain portable, no elevation (Robert D2)
+    ("hide-powered-by-me", "Y"), // upstream's line links rustdesk.com; the AV line is N2
 ];
 
 fn av_key_map(list: &'static [&'static str]) -> HashMap<String, &'static &'static str> {
